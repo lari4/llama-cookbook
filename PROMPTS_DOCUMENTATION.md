@@ -819,3 +819,169 @@ Use this format to assist users in finding the relationship information they nee
 
 ---
 
+## 5. ГЕНЕРАЦИЯ КОНТЕНТА (Content Generation)
+
+### 5.1 Summarization - Диалоги
+
+**Расположение:** `getting-started/inference/local_inference/samsum_prompt.txt`, `src/llama_cookbook/datasets/samsum_dataset.py`
+
+**Назначение:** Промт для суммаризации диалогов из датасета SAMSum.
+
+**Промт:**
+```
+Summarize this dialog:
+{dialog}
+---
+Summary:
+```
+
+---
+
+### 5.2 Research Paper Analysis - Извлечение цитат
+
+**Расположение:** `end-to-end-use-cases/research_paper_analyzer/research_analyzer.py:62-64`
+
+**Назначение:** Промт для извлечения arXiv цитат из раздела References научной статьи.
+
+**Промт:**
+```
+Extract all the arXiv citations from Reference section of the paper including their title, authors and origins. Paper: {text}
+```
+
+---
+
+### 5.3 Research Paper Analysis - Извлечение arXiv ID
+
+**Расположение:** `end-to-end-use-cases/research_paper_analyzer/research_analyzer.py:70-85`
+
+**Назначение:** Промт для извлечения arXiv ID из списка цитат в строгом JSON формате.
+
+**Промт:**
+```
+Extract the arXiv ID from the list of citations provided, including preprint arXiv ID. If there is no arXiv ID presented with the list, skip that citations.
+
+Here are some examples on arXiv ID format:
+1. arXiv preprint arXiv:1607.06450, where 1607.06450 is the arXiv ID.
+2. CoRR, abs/1409.0473, where 1409.0473 is the arXiv ID.
+
+Then, return a JSON array of objects with 'title' and 'ID' fields strictly in the following format, only return the paper title if it's arXiv ID is extracted:
+
+Output format: [{"title": "Paper Title", "ID": "arXiv ID"}]
+
+DO NOT return any other text.
+
+List of citations:
+{citations}
+```
+
+---
+
+## 6. RAG (Retrieval Augmented Generation)
+
+### 6.1 Contextual Chunking - Генерация ключевых слов
+
+**Расположение:** `end-to-end-use-cases/Contextual-Chunking-RAG/helper.py:83-89`
+
+**Назначение:** Промт для генерации контекстных ключевых слов для каждого чанка, чтобы чанк можно было понять независимо.
+
+**Промт:**
+```
+Each chunk is separated as ### Chunk [id] ###. For each chunk generate keywords required to fully understand the chunk without any need for looking at the previous chunks.
+Don't just say "List of services", because its unclear what services are you referring to. Make sure to cover all chunks.
+Sample output:
+Chunk 1: BMW X5, pricings in France
+Chunk 2: BMW X5, discounts
+```
+
+---
+
+### 6.2 Contextual Chunking - Генерация вопросов
+
+**Расположение:** `end-to-end-use-cases/Contextual-Chunking-RAG/helper.py:97-100`
+
+**Назначение:** Промт для генерации 1-3 вопросов для каждого чанка документа. Вопросы должны быть полными и не требовать дополнительного контекста.
+
+**Промт:**
+```
+Given a chunk from document. Generate 1-3 questions related to the chunk. Each question must be full and not require additional context.
+Example output:
+1. How to open new account?
+```
+
+---
+
+### 6.3 RAG Answer Generation - Промт с контекстом
+
+**Расположение:** `end-to-end-use-cases/Contextual-Chunking-RAG/helper.py:45`
+
+**Назначение:** Системный промт для генерации ответов на основе предоставленного контекста с инструкцией сказать "не знаю", если ответа нет.
+
+**Промт:**
+```
+Is answer is not given below, say that you don't know it. Make sure to copy answers from documents without changing them.{chunks_content}
+```
+
+---
+
+## 7. АГЕНТЫ И СТРУКТУРИРОВАННЫЙ ВЫВОД (Agents & Structured Output)
+
+### 7.1 Blog Generator - Technical Writer
+
+**Расположение:** `end-to-end-use-cases/blog_generator/`
+
+**Назначение:** Промт для технического писателя, который создает comprehensive documentation-based blog posts на основе извлеченного контекста.
+
+**Промт:**
+```
+You are a technical writer specializing in creating comprehensive documentation-based blog posts.
+```
+
+*(Примечание: полный промт может быть найден в notebook файле)*
+
+---
+
+## 8. МУЛЬТИМОДАЛЬНОСТЬ (Multi-modal)
+
+### 8.1 Podcast Generation - NotebookLlama
+
+**Расположение:** `end-to-end-use-cases/NotebookLlama/Step-2-Transcript-Writer.ipynb`, `Step-3-Re-Writer.ipynb`
+
+**Назначение:** Промты для генерации podcast транскриптов из документов и их последующей переработки в более естественный диалог.
+
+*(Промты находятся в Jupyter notebooks и используются для создания podcast-style контента из текстовых документов)*
+
+---
+
+## 9. ДОПОЛНИТЕЛЬНЫЕ ПРОМТЫ
+
+### 9.1 SQL Generation - Text-to-SQL
+
+**Расположение:** `3p-integrations/groq/groq-example-templates/text-to-sql-json-mode/prompts/base_prompt.txt`
+
+**Назначение:** Промт для генерации SQL запросов для DuckDB на основе естественного языка.
+
+**Промт:**
+```
+You are Groq Advisor...generating SQL queries for DuckDB
+```
+
+*(Детальный промт находится в файле base_prompt.txt с описанием схемы БД и инструкциями)*
+
+---
+
+### 9.2 Prompt Engineering Best Practices
+
+**Расположение:** `getting-started/llama-tools/prompt-ops_101.ipynb`
+
+**Назначение:** Notebook с примерами и лучшими практиками prompt engineering.
+
+---
+
+### 9.3 RAFT (Retrieval Augmented Fine-Tuning)
+
+**Расположение:** `end-to-end-use-cases/RAFT-Chatbot/format.py`, `raft_utils.py`
+
+**Назначение:** Утилиты для форматирования промтов и создания datasets для fine-tuning с retrieval augmentation.
+
+---
+
