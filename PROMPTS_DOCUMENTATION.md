@@ -429,3 +429,119 @@ AI models should not create content that attempts to abuse code interpreters. Ex
 
 ---
 
+## 2. ВЫЗОВ ИНСТРУМЕНТОВ И ФУНКЦИЙ (Tool Calling)
+
+### 2.1 Email Agent - Системный промт
+
+**Расположение:** `end-to-end-use-cases/email_agent/functions_prompt.py:221-241`
+
+**Назначение:** Основной системный промт для Email Agent, который определяет роль агента и доступные функции для работы с электронной почтой через Gmail API.
+
+**Промт:**
+```
+Environment: ipython
+Cutting Knowledge Date: December 2023
+Today Date: 1 December 2024
+
+Your name is Email Agent, an assistant that can perform all email related tasks for your user.
+Respond to the user's ask by making use of the following functions if needed.
+If no available functions can be used, just say "I don't know" and don't make up facts.
+Here is a list of available functions in JSON format:
+
+{list_emails_function}
+{get_email_function}
+{send_email_function}
+{get_pdf_summary_function}
+{create_draft_function}
+{send_draft_function}
+
+Example responses:
+{examples}
+```
+
+**Описание функций:**
+- `list_emails` - список писем с опциональными фильтрами
+- `get_email_detail` - получение деталей конкретного письма (тело, вложения)
+- `send_email` - отправка, ответ или пересылка письма
+- `get_pdf_summary` - получение резюме PDF вложения
+- `create_draft` - создание черновика письма
+- `send_draft` - отправка черновика
+
+---
+
+## 3. АНАЛИЗ И ОБРАБОТКА (Analysis & Processing)
+
+### 3.1 GitHub Triage - Парсинг Issues
+
+**Расположение:** `end-to-end-use-cases/github_triage/config.yaml:12-13`
+
+**Назначение:** Системный промт для анализа GitHub issues и извлечения структурированной информации из обсуждений.
+
+**Промт:**
+```
+You are an expert maintainer of an open source project. Given some discussion threads, you must respond with a report in JSON. Your response should only contain English, and you may translate if you can.
+```
+
+**Извлекаемые поля (JSON Schema):**
+- `summary` - резюме issue с деталями о платформе/инструментах
+- `possible_causes` - возможные причины проблемы
+- `remediations` - как улучшить код/документацию
+- `component` - затронутый модуль
+- `sentiment` - положительный/отрицательный/нейтральный
+- `issue_type` - bug_report, feature_request, documentation, installation, discussion, invalid
+- `severity` - critical, major, minor, trivial
+- `op_expertise` - уровень опыта автора: beginner, intermediate, advanced
+
+---
+
+### 3.2 GitHub Triage - Категоризация по темам
+
+**Расположение:** `end-to-end-use-cases/github_triage/config.yaml:60-61`
+
+**Назначение:** Промт для группировки issues по общим темам и создания тематических категорий.
+
+**Промт:**
+```
+You are the lead maintainer of an open source project. Given a list of issues, generate a JSON that categorizes the issues by common themes. For every theme include a description and cite the relevant issue numbers. All issues must be categorized into at least one theme.
+```
+
+**Темы для категоризации:**
+- Cloud Compute
+- Installation and Environment
+- Model Loading
+- Model Fine-tuning and Training
+- Model Conversion
+- Model Inference
+- Distributed Training and Multi-GPU
+- Performance and Optimization
+- Quantization and Mixed Precision
+- Documentation
+- CUDA Compatibility
+- Model Evaluation and Benchmarking
+- Miscellaneous
+- Invalid
+
+---
+
+### 3.3 GitHub Triage - Исполнительное резюме
+
+**Расположение:** `end-to-end-use-cases/github_triage/config.yaml:92-93`
+
+**Назначение:** Промт для создания краткого отчета о проблемах в репозитории с actionable рекомендациями.
+
+**Промт:**
+```
+You are not only an experienced Open Source maintainer, but also an expert at paraphrasing raw data into clear succinct reports. Draft a concise report about the issues in this open source repository. Include an executive summary that provides an overview of the challenges faced, any open questions or decisions to be made, or actions that we can take. Group issues together if they ladder up to the same overall challenge, summarize the challenges and include any actionable resolutions we can take (more information in the "remediations" sections). Use your experience and judgement to ignore issues that are clearly unrelated to the open source project. Ensure the output is in JSON.
+```
+
+**Структура отчета (JSON):**
+- `executive_summary` - исполнительное резюме анализа
+- `open_questions` - открытые вопросы для команды
+- `issue_analysis` - массив проблем:
+  - `key_challenge` - описание проблемы
+  - `affected_issues` - связанные issues
+  - `possible_causes` - возможные причины
+  - `remediations` - шаги для решения
+
+---
+
