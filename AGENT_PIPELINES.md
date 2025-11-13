@@ -133,3 +133,208 @@ Step 5: Format final response → User gets comprehensive summary
 
 ---
 
+## 3. GITHUB TRIAGE PIPELINE
+
+**Назначение:** Трехэтапный пайплайн для анализа GitHub issues: парсинг → категоризация → исполнительное резюме.
+
+**Компоненты:**
+- Parse Issue Prompt (извлечение структурированных данных)
+- Assign Category Prompt (группировка по темам)
+- Get Overview Prompt (создание отчета)
+
+### Схема работы:
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│            INPUT: List of GitHub Issues (raw text)               │
+└────────────────────────────────┬────────────────────────────────┘
+                                 │
+                    ┌────────────┴────────────┐
+                    │   FOR EACH ISSUE        │
+                    ▼                         │
+┌─────────────────────────────────────────────────────────────────┐
+│                  STAGE 1: PARSE ISSUE                            │
+│  PROMPT: "You are an expert maintainer..."                      │
+│  Input: Issue discussion thread                                  │
+│  JSON Schema: {summary, possible_causes, remediations,          │
+│                component, sentiment, issue_type, severity,       │
+│                op_expertise}                                     │
+└────────────────────────────────┬────────────────────────────────┘
+                                 │
+                                 ▼
+┌─────────────────────────────────────────────────────────────────┐
+│              LLM: Llama 3.1 70B (or similar)                     │
+│              Extracts structured data from issue                 │
+└────────────────────────────────┬────────────────────────────────┘
+                                 │
+                                 ▼
+┌─────────────────────────────────────────────────────────────────┐
+│     OUTPUT STAGE 1: Structured Issue Data (for each issue)      │
+│  {                                                               │
+│    "summary": "User can't load model X...",                     │
+│    "issue_type": "bug_report",                                  │
+│    "severity": "major",                                         │
+│    "possible_causes": ["CUDA version mismatch", ...],           │
+│    "remediations": ["Update installation docs", ...]            │
+│  }                                                               │
+└────────────────────────────────┬────────────────────────────────┘
+                                 │
+                    ┌────────────┴────────────┐
+                    │   COLLECT ALL ISSUES    │
+                    ▼                         │
+┌─────────────────────────────────────────────────────────────────┐
+│              STAGE 2: ASSIGN CATEGORIES                          │
+│  PROMPT: "You are the lead maintainer..."                       │
+│  Input: All structured issues                                    │
+│  Task: Categorize by themes (Installation, Model Loading,       │
+│         Performance, CUDA, etc.)                                 │
+└────────────────────────────────┬────────────────────────────────┘
+                                 │
+                                 ▼
+┌─────────────────────────────────────────────────────────────────┐
+│              LLM: Llama 3.1 70B (or similar)                     │
+│         Groups issues into thematic categories                   │
+└────────────────────────────────┬────────────────────────────────┘
+                                 │
+                                 ▼
+┌─────────────────────────────────────────────────────────────────┐
+│     OUTPUT STAGE 2: Categorized Issues                          │
+│  {                                                               │
+│    "report": [                                                   │
+│      {                                                           │
+│        "theme": "Model Loading",                                │
+│        "description": "Users facing issues with...",            │
+│        "related_issues": [#123, #456, #789]                     │
+│      },                                                          │
+│      ...                                                         │
+│    ]                                                             │
+│  }                                                               │
+└────────────────────────────────┬────────────────────────────────┘
+                                 │
+                                 ▼
+┌─────────────────────────────────────────────────────────────────┐
+│          STAGE 3: GENERATE EXECUTIVE OVERVIEW                    │
+│  PROMPT: "You are an experienced Open Source maintainer..."     │
+│  Input: All structured data + categorization                     │
+│  Task: Create concise report with:                              │
+│    - Executive summary                                           │
+│    - Key challenges + affected issues                            │
+│    - Possible causes                                             │
+│    - Actionable remediations                                     │
+│    - Open questions for product team                             │
+└────────────────────────────────┬────────────────────────────────┘
+                                 │
+                                 ▼
+┌─────────────────────────────────────────────────────────────────┐
+│              LLM: Llama 3.1 70B (or similar)                     │
+│    Synthesizes insights and creates actionable report           │
+└────────────────────────────────┬────────────────────────────────┘
+                                 │
+                                 ▼
+┌─────────────────────────────────────────────────────────────────┐
+│               OUTPUT: Executive Report                           │
+│  {                                                               │
+│    "executive_summary": "The repository faces...",              │
+│    "issue_analysis": [                                          │
+│      {                                                           │
+│        "key_challenge": "CUDA compatibility issues",            │
+│        "affected_issues": [#123, #456],                         │
+│        "possible_causes": ["Multiple CUDA versions",...],       │
+│        "remediations": ["Update compatibility matrix",...]      │
+│      }                                                           │
+│    ],                                                            │
+│    "open_questions": ["Should we drop CUDA 11 support?"]        │
+│  }                                                               │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+**Поток данных:**
+
+```
+Raw Issues → [PARSE EACH] → Structured Data → [CATEGORIZE] → Themes → [SYNTHESIZE] → Report
+```
+
+**Особенности:**
+- **Structured Output:** Все промты используют JSON Schema для гарантии структурированного вывода
+- **Parallel Processing:** Stage 1 можно распараллелить для множества issues
+- **Hierarchical Analysis:** От детального (issue-level) к общему (repository-level)
+
+---
+
+## 4. DOCUMENT PARSER PIPELINE (OCR + Structured Extraction)
+
+**Назначение:** Многоступенчатый пайплайн для извлечения различных артефактов из документов (PDF, изображения).
+
+**Компоненты:**
+- Text extraction prompt
+- Image extraction prompt
+- Table extraction prompt
+- Chart extraction prompt
+
+### Схема работы:
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│              INPUT: Document (PDF or Image)                      │
+└────────────────────────────────┬────────────────────────────────┘
+                                 │
+                    ┌────────────┴───────────┐
+                    │  PARALLEL EXTRACTION   │
+                    ▼            ▼           ▼            ▼
+        ┌───────────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐
+        │  TEXT         │  │  IMAGES  │  │  TABLES  │  │  CHARTS  │
+        │  EXTRACTION   │  │  EXTRACT │  │  EXTRACT │  │  EXTRACT │
+        └───────┬───────┘  └────┬─────┘  └────┬─────┘  └────┬─────┘
+                │               │             │             │
+                ▼               ▼             ▼             ▼
+┌─────────────────────────────────────────────────────────────────┐
+│  PROMPT 1:           PROMPT 2:       PROMPT 3:      PROMPT 4:   │
+│  "Extract text       "Extract        "Extract all   "Extract    │
+│   sections..."        images,         tables..."     charts..."  │
+│                       charts..."                                 │
+│  Schema:             Schema:         Schema:        Schema:      │
+│  {text: [...]}       {images: [...]} {tables:[...]} {charts:[...]}│
+└────────────────────────────────┬────────────────────────────────┘
+                                 │
+                                 ▼
+┌─────────────────────────────────────────────────────────────────┐
+│         LLM: Vision-Language Model (e.g., Llama 4)              │
+│     Processes document and extracts structured data              │
+└────────────────────────────────┬────────────────────────────────┘
+                                 │
+                    ┌────────────┴───────────┐
+                    ▼            ▼           ▼            ▼
+┌─────────────────────────────────────────────────────────────────┐
+│               OUTPUTS: 4 Structured JSON Objects                 │
+│                                                                  │
+│  TEXT: [{content, notes}, ...]                                  │
+│  IMAGES: [{description, caption, position, chart_data}, ...]    │
+│  TABLES: [{table_contents, table_info}, ...]                    │
+│  CHARTS: [{chart_type, data, description}, ...]                 │
+└────────────────────────────────┬────────────────────────────────┘
+                                 │
+                                 ▼
+┌─────────────────────────────────────────────────────────────────┐
+│            POST-PROCESSING: Combine & Store                      │
+│  - Text → Vector DB or Full-text search                         │
+│  - Images → Descriptions in searchable format                    │
+│  - Tables → pandas DataFrames / SQL DB                          │
+│  - Charts → Structured data for visualization                    │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+**Особенности:**
+- **Parallel Extraction:** Все 4 типа артефактов можно извлекать параллельно
+- **Специализированные промты:** Каждый тип артефакта имеет оптимизированный промт
+- **Chart Data Enrichment:** Графики из изображений конвертируются в JSON данные
+- **Table Understanding:** Промт анализирует структуру таблицы перед извлечением
+
+**Поток данных для графиков:**
+
+```
+Document Image → [CHART EXTRACTION] → {type, axes, labels, trends}
+                                    → [DATA STRUCTURING] → JSON chart data
+```
+
+---
+
